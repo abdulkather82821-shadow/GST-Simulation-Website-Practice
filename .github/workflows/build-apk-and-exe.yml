@@ -41,10 +41,11 @@ jobs:
           npm install
           npx cap add android
           npx cap sync android
-          for dir in android/app/src/main/res/mipmap-*; do
+          for dir in android/app/src/main/res/mipmap-*dpi; do
             if [ -d "$dir" ]; then
               cp assets/icon.png "$dir/ic_launcher.png"
               cp assets/icon.png "$dir/ic_launcher_round.png"
+              cp assets/icon.png "$dir/ic_launcher_foreground.png"
             fi
           done
 
