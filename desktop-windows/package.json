@@ -40,7 +40,7 @@
         }
       ],
       "icon": "build/icon.ico",
-      "artifactName": "GST-Simulation-Portal-${version}-${arch}-${target}.${ext}"
+      "signAndEditExecutable": false
     },
     "nsis": {
       "oneClick": false,
@@ -48,7 +48,11 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "GST Simulation Portal"
+      "shortcutName": "GST Simulation Portal",
+      "artifactName": "GST-Simulation-Portal-Setup-${version}-${arch}.${ext}"
+    },
+    "portable": {
+      "artifactName": "GST-Simulation-Portal-Portable-${version}-${arch}.${ext}"
     }
   }
 }
