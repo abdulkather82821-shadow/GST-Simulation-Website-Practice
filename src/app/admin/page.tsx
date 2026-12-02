@@ -192,8 +192,8 @@ export default function AdminDashboardPage() {
   if (!user || user.role !== "admin") {
     return (
       <PortalShell pageTitle="Administrator Login — Add Teacher Console">
-        <div className="max-w-lg mx-auto my-4 bg-white border border-slate-300 rounded-lg overflow-hidden shadow-sm">
-          <div className="bg-[#0B1E3D] text-white px-5 py-3.5 flex items-center justify-between">
+        <div className="max-w-lg mx-auto my-4 bg-white border border-slate-300 rounded-lg overflow-hidden shadow-sm animate-fade-slide-up">
+          <div className="animate-shimmer-header text-white px-5 py-3.5 flex items-center justify-between">
             <div className="flex items-center gap-2 font-bold text-sm">
               <Lock className="w-4 h-4 text-amber-300" />
               Administrator Authentication
@@ -222,7 +222,7 @@ export default function AdminDashboardPage() {
                 className={`p-3 rounded border text-xs flex items-center gap-2 ${
                   msg.type === "ok"
                     ? "bg-emerald-50 border-emerald-300 text-emerald-900"
-                    : "bg-red-50 border-red-300 text-red-900"
+                    : "bg-red-50 border-red-300 text-red-900 animate-shake"
                 }`}
               >
                 {msg.type === "ok" ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}

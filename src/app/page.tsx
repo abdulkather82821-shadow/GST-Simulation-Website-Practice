@@ -333,6 +333,12 @@ export default function HomePage() {
                   >
                     <FileText className="w-3.5 h-3.5" /> Practical Workbook PDF
                   </button>
+                  <Link
+                    href="/profile"
+                    className="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-[#0B1E3D] border border-slate-300 text-xs font-semibold px-3.5 py-2 rounded"
+                  >
+                    Profile Settings
+                  </Link>
                   {(user.role === "teacher" || user.role === "admin") && (
                     <Link
                       href="/teacher"

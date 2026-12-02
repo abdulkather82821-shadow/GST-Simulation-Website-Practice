@@ -15,6 +15,7 @@ import {
   GraduationCap,
   KeyRound,
   Landmark,
+  Loader2,
   ShieldCheck,
   Truck,
   UserPlus,
@@ -160,51 +161,59 @@ function LoginFormInner() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-fade-slide-up">
       {/* TOP: Authentic GST Portal Login Box + Quick Demo Panel */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <div className="lg:col-span-7 bg-white border border-slate-300 rounded overflow-hidden shadow-sm">
-          <div className="bg-[#1A4E8A] text-white px-4 py-2.5 flex items-center justify-between">
-            <span className="font-bold text-sm">
+        <div className="lg:col-span-7 bg-white border border-slate-300 rounded-lg overflow-hidden shadow-sm transition-all duration-300 hover:shadow-md">
+          <div className="animate-shimmer-header text-white px-4 py-2.5 flex items-center justify-between">
+            <span className="font-bold text-sm transition-all duration-200">
               {mode === "login" ? "Login (Educational Practice Portal)" : "New Student Registration"}
             </span>
-            <span className="text-[11px] bg-amber-400 text-[#0B1E3D] font-bold px-2 py-0.5 rounded">
+            <span className="text-[11px] bg-amber-400 text-[#0B1E3D] font-bold px-2 py-0.5 rounded animate-soft-pulse">
               Simulation Only
             </span>
           </div>
 
-          <div className="flex border-b border-slate-200 bg-slate-50">
+          {/* Animated Sliding Pill Switcher */}
+          <div className="relative grid grid-cols-2 border-b border-slate-200 bg-slate-100 p-1">
+            <div
+              className={`absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded bg-white shadow-xs border border-blue-200 transition-transform duration-300 ease-out ${
+                mode === "register" ? "translate-x-full" : "translate-x-0"
+              }`}
+            />
             <button
               type="button"
-              onClick={() => setMode("login")}
-              className={`flex-1 py-2.5 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
-                mode === "login"
-                  ? "bg-white text-[#0B1E3D] border-b-2 border-[#1A4E8A]"
-                  : "text-slate-600"
+              onClick={() => {
+                setMsg(null);
+                setMode("login");
+              }}
+              className={`relative z-10 py-2 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors duration-200 ${
+                mode === "login" ? "text-[#0B1E3D]" : "text-slate-600 hover:text-slate-900"
               }`}
             >
               <KeyRound className="w-3.5 h-3.5" /> Portal Sign In
             </button>
             <button
               type="button"
-              onClick={() => setMode("register")}
-              className={`flex-1 py-2.5 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
-                mode === "register"
-                  ? "bg-white text-[#0B1E3D] border-b-2 border-[#1A4E8A]"
-                  : "text-slate-600"
+              onClick={() => {
+                setMsg(null);
+                setMode("register");
+              }}
+              className={`relative z-10 py-2 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors duration-200 ${
+                mode === "register" ? "text-[#0B1E3D]" : "text-slate-600 hover:text-slate-900"
               }`}
             >
               <UserPlus className="w-3.5 h-3.5" /> New Student Registration
             </button>
           </div>
 
-          <div className="p-4 sm:p-5">
+          <div className="p-4 sm:p-5 overflow-hidden">
             {msg && (
               <div
                 className={`mb-4 p-3 rounded border text-xs flex items-center gap-2 ${
                   msg.type === "ok"
-                    ? "bg-emerald-50 border-emerald-300 text-emerald-900"
-                    : "bg-red-50 border-red-300 text-red-900"
+                    ? "bg-emerald-50 border-emerald-300 text-emerald-900 animate-fade-slide-up"
+                    : "bg-red-50 border-red-300 text-red-900 animate-shake"
                 }`}
               >
                 {msg.type === "ok" ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
@@ -213,7 +222,7 @@ function LoginFormInner() {
             )}
 
             {mode === "login" ? (
-              <form onSubmit={handleLogin} className="space-y-3.5">
+              <form key="login-form" onSubmit={handleLogin} className="space-y-3.5 animate-form-in-reverse">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Username <span className="text-red-600">*</span>
@@ -223,7 +232,7 @@ function LoginFormInner() {
                     onChange={(e) => setUsername(e.target.value)}
                     required
                     placeholder="Enter Username (e.g. student1)"
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-[#1A4E8A]"
                   />
                 </div>
                 <div>
@@ -236,7 +245,7 @@ function LoginFormInner() {
                     onChange={(e) => setPassword(e.target.value)}
                     required
                     placeholder="Enter Password"
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-[#1A4E8A]"
                   />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
@@ -248,38 +257,48 @@ function LoginFormInner() {
                       value={captchaInput}
                       onChange={(e) => setCaptchaInput(e.target.value)}
                       required
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded font-mono"
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded font-mono transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-[#1A4E8A]"
                     />
                   </div>
-                  <div className="bg-[#EBF2FA] border border-blue-300 rounded px-4 py-2 text-center font-mono font-extrabold tracking-[0.25em] text-base text-[#0B1E3D] select-none">
-                    GST2026
+                  <div
+                    className={`border rounded px-4 py-2 text-center font-mono font-extrabold tracking-[0.25em] text-base select-none transition-all duration-300 flex items-center justify-center gap-2 ${
+                      captchaInput.trim().toUpperCase() === "GST2026"
+                        ? "bg-emerald-50 border-emerald-400 text-emerald-900"
+                        : "bg-[#EBF2FA] border-blue-300 text-[#0B1E3D]"
+                    }`}
+                  >
+                    <span>GST2026</span>
+                    {captchaInput.trim().toUpperCase() === "GST2026" && (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    )}
                   </div>
                 </div>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="w-full bg-[#1A4E8A] hover:bg-[#0B1E3D] text-white font-bold text-sm py-2.5 rounded cursor-pointer"
+                  className="w-full bg-[#1A4E8A] hover:bg-[#0B1E3D] active:scale-[0.99] text-white font-bold text-sm py-2.5 rounded cursor-pointer transition-all duration-200 flex items-center justify-center gap-2 shadow-xs"
                 >
+                  {busy && <Loader2 className="w-4 h-4 animate-spin" />}
                   {busy ? "Signing In..." : "LOGIN TO PRACTICE PORTAL"}
                 </button>
               </form>
             ) : (
-              <form onSubmit={handleRegister} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <form key="register-form" onSubmit={handleRegister} className="grid grid-cols-1 sm:grid-cols-2 gap-3 animate-form-in">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Student Name *</label>
-                  <input value={fullName} onChange={(e) => setFullName(e.target.value)} required placeholder="e.g. Karthik Raja" className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded" />
+                  <input value={fullName} onChange={(e) => setFullName(e.target.value)} required placeholder="e.g. Karthik Raja" className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-700" />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Register Number *</label>
-                  <input value={registerNumber} onChange={(e) => setRegisterNumber(e.target.value)} required placeholder="e.g. 24BCOM1055" className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded" />
+                  <input value={registerNumber} onChange={(e) => setRegisterNumber(e.target.value)} required placeholder="e.g. 24BCOM1055" className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-700" />
                 </div>
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-semibold text-slate-700 mb-1">College Name *</label>
-                  <input value={collegeName} onChange={(e) => setCollegeName(e.target.value)} required placeholder="e.g. Salem Commerce College" className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded" />
+                  <input value={collegeName} onChange={(e) => setCollegeName(e.target.value)} required placeholder="e.g. Salem Commerce College" className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-700" />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Course *</label>
-                  <select value={course} onChange={(e) => setCourse(e.target.value)} className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded bg-white">
+                  <select value={course} onChange={(e) => setCourse(e.target.value)} className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded bg-white transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-700">
                     <option>B.Com</option>
                     <option>M.Com</option>
                     <option>CA Intermediate / Final</option>
@@ -289,18 +308,19 @@ function LoginFormInner() {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Semester *</label>
-                  <input value={semester} onChange={(e) => setSemester(e.target.value)} required className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded" />
+                  <input value={semester} onChange={(e) => setSemester(e.target.value)} required className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-700" />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Username *</label>
-                  <input value={regUsername} onChange={(e) => setRegUsername(e.target.value)} required className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded" />
+                  <input value={regUsername} onChange={(e) => setRegUsername(e.target.value)} required className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-700" />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Password *</label>
-                  <input type="password" value={regPassword} onChange={(e) => setRegPassword(e.target.value)} required minLength={4} className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded" />
+                  <input type="password" value={regPassword} onChange={(e) => setRegPassword(e.target.value)} required minLength={4} className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-700" />
                 </div>
                 <div className="sm:col-span-2">
-                  <button type="submit" disabled={busy} className="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm py-2 rounded cursor-pointer">
+                  <button type="submit" disabled={busy} className="w-full bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white font-bold text-sm py-2.5 rounded cursor-pointer transition-all duration-200 flex items-center justify-center gap-2 shadow-xs">
+                    {busy && <Loader2 className="w-4 h-4 animate-spin" />}
                     {busy ? "Creating Account..." : "CREATE STUDENT ACCOUNT"}
                   </button>
                 </div>
@@ -311,7 +331,7 @@ function LoginFormInner() {
 
         {/* Right Side: Quick Demo Logins & Educational Warning */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="bg-[#EBF2FA] border border-blue-200 rounded p-4 space-y-2.5">
+          <div className="bg-[#EBF2FA] border border-blue-200 rounded-lg p-4 space-y-2.5">
             <div className="text-xs font-bold text-[#0B1E3D] uppercase">
               Instant Demo Logins (Sample Accounts)
             </div>
@@ -320,31 +340,31 @@ function LoginFormInner() {
                 type="button"
                 disabled={busy}
                 onClick={() => handleQuickDemo("student1", "pass123")}
-                className="w-full bg-white hover:bg-blue-50 border border-blue-300 rounded p-2.5 text-left flex items-center justify-between cursor-pointer"
+                className="w-full bg-white hover:bg-blue-50 border border-blue-300 rounded p-2.5 text-left flex items-center justify-between cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xs group"
               >
                 <div>
                   <div className="text-xs font-bold text-[#0B1E3D]">Sample Student (B.Com)</div>
                   <div className="text-[11px] text-slate-600 font-mono">student1 / pass123</div>
                 </div>
-                <ArrowRight className="w-4 h-4 text-blue-700" />
+                <ArrowRight className="w-4 h-4 text-blue-700 transition-transform duration-200 group-hover:translate-x-1" />
               </button>
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => handleQuickDemo("student2", "pass123")}
-                className="w-full bg-white hover:bg-blue-50 border border-blue-300 rounded p-2.5 text-left flex items-center justify-between cursor-pointer"
+                className="w-full bg-white hover:bg-blue-50 border border-blue-300 rounded p-2.5 text-left flex items-center justify-between cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xs group"
               >
                 <div>
                   <div className="text-xs font-bold text-[#0B1E3D]">Sample Student (CA Intermediate)</div>
                   <div className="text-[11px] text-slate-600 font-mono">student2 / pass123</div>
                 </div>
-                <ArrowRight className="w-4 h-4 text-blue-700" />
+                <ArrowRight className="w-4 h-4 text-blue-700 transition-transform duration-200 group-hover:translate-x-1" />
               </button>
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => handleQuickDemo("teacher1", "teach123")}
-                className="w-full bg-[#0B1E3D] hover:bg-blue-900 text-white rounded p-2.5 text-left flex items-center justify-between cursor-pointer"
+                className="w-full bg-[#0B1E3D] hover:bg-blue-900 text-white rounded p-2.5 text-left flex items-center justify-between cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xs group"
               >
                 <div>
                   <div className="text-xs font-bold flex items-center gap-1.5">
@@ -352,11 +372,11 @@ function LoginFormInner() {
                   </div>
                   <div className="text-[11px] text-sky-200 font-mono">teacher1 / teach123</div>
                 </div>
-                <ArrowRight className="w-4 h-4 text-amber-300" />
+                <ArrowRight className="w-4 h-4 text-amber-300 transition-transform duration-200 group-hover:translate-x-1" />
               </button>
               <Link
                 href="/admin"
-                className="w-full bg-slate-800 hover:bg-slate-900 text-white rounded p-2.5 text-left flex items-center justify-between"
+                className="w-full bg-slate-800 hover:bg-slate-900 text-white rounded p-2.5 text-left flex items-center justify-between transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xs group"
               >
                 <div>
                   <div className="text-xs font-bold flex items-center gap-1.5">
@@ -364,7 +384,7 @@ function LoginFormInner() {
                   </div>
                   <div className="text-[11px] text-slate-300">Credentials required — not listed on demo page</div>
                 </div>
-                <ArrowRight className="w-4 h-4 text-amber-300" />
+                <ArrowRight className="w-4 h-4 text-amber-300 transition-transform duration-200 group-hover:translate-x-1" />
               </Link>
             </div>
           </div>
