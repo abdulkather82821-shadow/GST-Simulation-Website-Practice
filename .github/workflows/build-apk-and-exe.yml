@@ -11,6 +11,9 @@ on:
       - ".github/workflows/build-apk-and-exe.yml"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-android-apk:
     name: Build Android APK (Capacitor)
@@ -91,3 +94,37 @@ jobs:
           path: |
             desktop-windows/dist/*.exe
           if-no-files-found: error
+
+  publish-release:
+    name: Publish Direct-Download Release (APK + EXE)
+    needs: [build-android-apk, build-windows-exe]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download APK Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: gst-simulation-portal-apk
+          path: release-assets
+
+      - name: Download EXE Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: gst-simulation-portal-exe
+          path: release-assets
+
+      - name: List Built Release Files
+        run: ls -lh release-assets
+
+      - name: Create or Update GitHub Release v1.0.0
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view v1.0.0 --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload v1.0.0 release-assets/* --clobber --repo "${{ github.repository }}"
+          else
+            gh release create v1.0.0 release-assets/* \
+              --repo "${{ github.repository }}" \
+              --target "${{ github.sha }}" \
+              --title "GST Simulation Portal v1.0.0 (Android APK & Windows EXE)" \
+              --notes "Educational GST Simulation Portal Desktop (.exe) & Android (.apk) builds connected to https://gst-simulation-portal.vercel.app. EDUCATIONAL SAMPLE - NOT VALID FOR ACTUAL GST FILING."
+          fi
