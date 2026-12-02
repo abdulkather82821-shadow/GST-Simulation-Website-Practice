@@ -1,0 +1,13 @@
+node_modules/
+.next/
+out/
+dist/
+data/
+*.db
+*.db-journal
+.DS_Store
+desktop-windows/node_modules/
+desktop-windows/dist/
+mobile-android/node_modules/
+mobile-android/android/
+release-apk/

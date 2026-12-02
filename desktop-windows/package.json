@@ -1,0 +1,58 @@
+{
+  "name": "gst-simulation-portal-desktop",
+  "version": "1.0.0",
+  "description": "GST Simulation Portal - Windows Desktop Application (Educational GST Practice & Theory)",
+  "main": "main.js",
+  "author": "GST Simulation Portal Educational Suite",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis portable --x64",
+    "dist:portable": "electron-builder --win portable --x64"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.gstsimulation.portal.desktop",
+    "productName": "GST Simulation Portal",
+    "copyright": "Educational GST Practice Simulator",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "offline.html",
+      "package.json",
+      "build/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "GST Simulation Portal",
+      "artifactName": "GST-Simulation-Portal-Setup-${version}-${arch}.${ext}"
+    },
+    "portable": {
+      "artifactName": "GST-Simulation-Portal-Portable-${version}-${arch}.${ext}"
+    }
+  }
+}

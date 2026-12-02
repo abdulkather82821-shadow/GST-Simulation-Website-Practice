@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>GST Simulation Portal — Connection Offline</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      display: flex;
+      min-height: 100vh;
+      align-items: center;
+      justify-content: center;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 32px;
+      max-width: 500px;
+      width: 90%;
+      box-shadow: 0 10px 30px rgba(11, 30, 75, 0.08);
+    }
+    .badge {
+      display: inline-block;
+      background: #0b1e4b;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 22px;
+      color: #0b1e4b;
+    }
+    p {
+      margin: 0 0 18px;
+      color: #475569;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    button {
+      background: #1a4e8a;
+      color: #ffffff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+    .note {
+      margin-top: 18px;
+      padding: 10px 12px;
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      border-radius: 8px;
+      font-size: 12px;
+      color: #92400e;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <span class="badge">GST SIMULATION PORTAL — WINDOWS APP</span>
+    <h1>Unable to reach the portal server</h1>
+    <p id="msg">Please check your internet connection and retry loading the live Vercel GST Simulation Portal, or switch to a local server via the Portal menu.</p>
+    <div class="actions">
+      <button onclick="retry()">Retry Live Portal</button>
+      <button class="secondary" onclick="window.location.href='http://localhost:3000'">Try Localhost:3000</button>
+    </div>
+    <div class="note">EDUCATIONAL SAMPLE – NOT VALID FOR ACTUAL GST FILING</div>
+  </div>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const target = params.get("url") || "https://gst-simulation-portal.vercel.app";
+    document.getElementById("msg").textContent = "Could not connect to: " + target + ". Check your internet connection or local server and click Retry.";
+    function retry() {
+      window.location.href = target;
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "appId": "com.gstsimulation.portal",
+  "appName": "GST Simulation Portal",
+  "webDir": "www",
+  "server": {
+    "url": "https://gst-simulation-portal.vercel.app",
+    "cleartext": true,
+    "allowNavigation": [
+      "gst-simulation-portal.vercel.app",
+      "*.vercel.app"
+    ]
+  },
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#0B1E4B"
+  }
+}
