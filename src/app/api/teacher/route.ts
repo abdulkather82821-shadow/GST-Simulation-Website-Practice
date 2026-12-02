@@ -5,8 +5,8 @@ import { MODULE_EXERCISES } from "@/lib/gst-data";
 
 export async function GET(req: NextRequest) {
   const user = getRequestUser(req);
-  if (!user || user.role !== "teacher") {
-    return NextResponse.json({ error: "Teacher access required." }, { status: 403 });
+  if (!user || (user.role !== "teacher" && user.role !== "admin")) {
+    return NextResponse.json({ error: "Teacher or Admin access required." }, { status: 403 });
   }
 
   const db = getDb();
@@ -95,8 +95,8 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const user = getRequestUser(req);
-  if (!user || user.role !== "teacher") {
-    return NextResponse.json({ error: "Teacher access required." }, { status: 403 });
+  if (!user || (user.role !== "teacher" && user.role !== "admin")) {
+    return NextResponse.json({ error: "Teacher or Admin access required." }, { status: 403 });
   }
 
   try {

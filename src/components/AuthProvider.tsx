@@ -6,7 +6,7 @@ import { apiFetch, setStoredToken } from "@/lib/client-api";
 export interface UserProfile {
   id: number;
   username: string;
-  role: "student" | "teacher";
+  role: "student" | "teacher" | "admin";
   full_name: string;
   register_number: string;
   college_name: string;

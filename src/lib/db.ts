@@ -24,7 +24,7 @@ function initSchema(db: DatabaseSync) {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       username TEXT UNIQUE NOT NULL,
       password_hash TEXT NOT NULL,
-      role TEXT NOT NULL CHECK(role IN ('student', 'teacher')),
+      role TEXT NOT NULL CHECK(role IN ('student', 'teacher', 'admin')),
       full_name TEXT NOT NULL,
       register_number TEXT NOT NULL,
       college_name TEXT NOT NULL,
@@ -356,6 +356,56 @@ function seedIfEmpty(db: DatabaseSync) {
   insertLog.run(student2Id, 1, "Account Activated", "Student profile initialized for CA Intermediate practice.");
 }
 
+function ensureAdminAccount(db: DatabaseSync) {
+  const tbl = db
+    .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'users'")
+    .get() as { sql: string } | undefined;
+
+  if (tbl && tbl.sql && !tbl.sql.includes("'admin'")) {
+    db.exec(`
+      PRAGMA foreign_keys = OFF;
+      BEGIN TRANSACTION;
+      CREATE TABLE users_new (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        username TEXT UNIQUE NOT NULL,
+        password_hash TEXT NOT NULL,
+        role TEXT NOT NULL CHECK(role IN ('student', 'teacher', 'admin')),
+        full_name TEXT NOT NULL,
+        register_number TEXT NOT NULL,
+        college_name TEXT NOT NULL,
+        course TEXT NOT NULL,
+        semester TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+      INSERT INTO users_new (id, username, password_hash, role, full_name, register_number, college_name, course, semester, created_at)
+      SELECT id, username, password_hash, role, full_name, register_number, college_name, course, semester, created_at FROM users;
+      DROP TABLE users;
+      ALTER TABLE users_new RENAME TO users;
+      COMMIT;
+      PRAGMA foreign_keys = ON;
+    `);
+  }
+
+  const adminRow = db
+    .prepare("SELECT id FROM users WHERE username = ?")
+    .get("Shadow") as { id: number } | undefined;
+
+  if (!adminRow) {
+    db.prepare(
+      `INSERT INTO users (username, password_hash, role, full_name, register_number, college_name, course, semester)
+       VALUES (?, ?, 'admin', ?, ?, ?, ?, ?)`
+    ).run(
+      "Shadow",
+      hashPassword("Shadow221104"),
+      "Portal Administrator",
+      "ADMIN-001",
+      "GST Simulation Portal",
+      "Portal Administration",
+      "Admin"
+    );
+  }
+}
+
 export function getDb(): DatabaseSync {
   if (!global.__gstSimDb) {
     if (!fs.existsSync(DATA_DIR)) {
@@ -364,6 +414,7 @@ export function getDb(): DatabaseSync {
     const db = new DatabaseSync(DB_PATH);
     initSchema(db);
     seedIfEmpty(db);
+    ensureAdminAccount(db);
     global.__gstSimDb = db;
   }
   return global.__gstSimDb;

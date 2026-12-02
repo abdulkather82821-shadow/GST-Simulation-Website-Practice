@@ -98,7 +98,7 @@ export default function TeacherDashboardPage() {
   );
 
   const loadData = () => {
-    if (!user || user.role !== "teacher") return;
+    if (!user || (user.role !== "teacher" && user.role !== "admin")) return;
     apiFetch<{
       students: StudentSummary[];
       submissions: SubmissionRow[];
@@ -186,9 +186,9 @@ export default function TeacherDashboardPage() {
     }
   };
 
-  if (!loading && (!user || user.role !== "teacher")) {
+  if (!loading && (!user || (user.role !== "teacher" && user.role !== "admin"))) {
     return (
-      <PortalShell pageTitle="Teacher / Admin Dashboard">
+      <PortalShell pageTitle="Teacher / Faculty Dashboard">
         <div className="bg-amber-50 border border-amber-300 rounded-lg p-5 text-sm space-y-3">
           <div className="font-bold text-[#0B1E3D] flex items-center gap-2">
             <GraduationCap className="w-5 h-5" />
@@ -209,7 +209,7 @@ export default function TeacherDashboardPage() {
   }
 
   return (
-    <PortalShell pageTitle="Teacher / Admin Management Dashboard">
+    <PortalShell pageTitle="Teacher / Faculty Management Dashboard">
       <div className="space-y-6">
         {msg && (
           <div

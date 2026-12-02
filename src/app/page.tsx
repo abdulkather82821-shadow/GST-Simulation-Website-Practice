@@ -226,7 +226,7 @@ export default function HomePage() {
                     onClick={() => handleDemoLogin("teacher1", "teach123")}
                     className="bg-white/15 hover:bg-white/25 text-white border border-white/30 font-semibold text-xs px-4 py-2 rounded cursor-pointer"
                   >
-                    Demo Faculty / Admin Login (teacher1)
+                    Demo Faculty / Teacher Login (teacher1)
                   </button>
                   <Link
                     href="/login"
@@ -333,12 +333,20 @@ export default function HomePage() {
                   >
                     <FileText className="w-3.5 h-3.5" /> Practical Workbook PDF
                   </button>
-                  {user.role === "teacher" && (
+                  {(user.role === "teacher" || user.role === "admin") && (
                     <Link
                       href="/teacher"
                       className="inline-flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-[#0B1E3D] text-xs font-bold px-3.5 py-2 rounded"
                     >
                       <GraduationCap className="w-4 h-4" /> Teacher Dashboard
+                    </Link>
+                  )}
+                  {user.role === "admin" && (
+                    <Link
+                      href="/admin"
+                      className="inline-flex items-center gap-1.5 bg-[#1A4E8A] hover:bg-[#0B1E3D] text-white text-xs font-bold px-3.5 py-2 rounded"
+                    >
+                      <ShieldCheck className="w-4 h-4 text-amber-300" /> Admin (Add Teachers)
                     </Link>
                   )}
                 </div>

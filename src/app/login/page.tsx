@@ -60,7 +60,13 @@ function LoginFormInner() {
     setBusy(true);
     try {
       const loggedUser = await loginWithCredentials(username, password);
-      router.push(loggedUser.role === "teacher" ? "/teacher" : "/");
+      router.push(
+        loggedUser.role === "admin"
+          ? "/admin"
+          : loggedUser.role === "teacher"
+          ? "/teacher"
+          : "/"
+      );
     } catch (err) {
       setMsg({ type: "err", text: err instanceof Error ? err.message : "Login failed" });
     } finally {
@@ -73,7 +79,13 @@ function LoginFormInner() {
     setBusy(true);
     try {
       const loggedUser = await loginWithCredentials(u, p);
-      router.push(loggedUser.role === "teacher" ? "/teacher" : "/");
+      router.push(
+        loggedUser.role === "admin"
+          ? "/admin"
+          : loggedUser.role === "teacher"
+          ? "/teacher"
+          : "/"
+      );
     } catch (err) {
       setMsg({ type: "err", text: err instanceof Error ? err.message : "Demo login failed" });
     } finally {
@@ -336,12 +348,24 @@ function LoginFormInner() {
               >
                 <div>
                   <div className="text-xs font-bold flex items-center gap-1.5">
-                    <GraduationCap className="w-4 h-4 text-amber-300" /> Faculty / Teacher Admin
+                    <GraduationCap className="w-4 h-4 text-amber-300" /> Sample Faculty / Teacher
                   </div>
                   <div className="text-[11px] text-sky-200 font-mono">teacher1 / teach123</div>
                 </div>
                 <ArrowRight className="w-4 h-4 text-amber-300" />
               </button>
+              <Link
+                href="/admin"
+                className="w-full bg-slate-800 hover:bg-slate-900 text-white rounded p-2.5 text-left flex items-center justify-between"
+              >
+                <div>
+                  <div className="text-xs font-bold flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-amber-300" /> Administrator Login (Add Teachers)
+                  </div>
+                  <div className="text-[11px] text-slate-300">Credentials required — not listed on demo page</div>
+                </div>
+                <ArrowRight className="w-4 h-4 text-amber-300" />
+              </Link>
             </div>
           </div>
 
