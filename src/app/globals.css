@@ -14,6 +14,94 @@ body {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
+@keyframes fadeSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes formPanelIn {
+  0% {
+    opacity: 0;
+    transform: translateX(14px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes formPanelInReverse {
+  0% {
+    opacity: 0;
+    transform: translateX(-14px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes shakeError {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+@keyframes shimmerSweep {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes softPulse {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.03); opacity: 1; }
+}
+
+.animate-fade-slide-up {
+  animation: fadeSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-form-in {
+  animation: formPanelIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-form-in-reverse {
+  animation: formPanelInReverse 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-shake {
+  animation: shakeError 0.38s ease-in-out both;
+}
+
+.animate-shimmer-header {
+  background: linear-gradient(90deg, #1a4e8a 0%, #2463ab 45%, #1a4e8a 100%);
+  background-size: 200% 100%;
+  animation: shimmerSweep 6s ease-in-out infinite;
+}
+
+.animate-soft-pulse {
+  animation: softPulse 2.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-slide-up,
+  .animate-form-in,
+  .animate-form-in-reverse,
+  .animate-shake,
+  .animate-shimmer-header,
+  .animate-soft-pulse {
+    animation: none !important;
+  }
+}
+
 @media print {
   .no-print {
     display: none !important;

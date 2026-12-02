@@ -71,9 +71,21 @@ interface AssignmentRow {
   instructions: string;
 }
 
+interface ColleagueTeacherRow {
+  id: number;
+  username: string;
+  full_name: string;
+  register_number: string;
+  college_name: string;
+  course: string;
+  semester: string;
+  created_at: string;
+}
+
 export default function TeacherDashboardPage() {
   const { user, loading } = useAuth();
   const [students, setStudents] = useState<StudentSummary[]>([]);
+  const [colleagueTeachers, setColleagueTeachers] = useState<ColleagueTeacherRow[]>([]);
   const [submissions, setSubmissions] = useState<SubmissionRow[]>([]);
   const [assessments, setAssessments] = useState<AssessmentRow[]>([]);
   const [assignments, setAssignments] = useState<AssignmentRow[]>([]);
@@ -87,6 +99,14 @@ export default function TeacherDashboardPage() {
   const [sUser, setSUser] = useState("");
   const [sPass, setSPass] = useState("pass123");
 
+  // Add Same-College Teacher Form
+  const [ctName, setCtName] = useState("");
+  const [ctFacultyId, setCtFacultyId] = useState("");
+  const [ctDept, setCtDept] = useState("Department of Commerce & Taxation");
+  const [ctDesignation, setCtDesignation] = useState("Assistant Professor");
+  const [ctUser, setCtUser] = useState("");
+  const [ctPass, setCtPass] = useState("");
+
   // Create Assignment Form
   const [aTitle, setATitle] = useState("");
   const [aModId, setAModId] = useState(4);
@@ -98,15 +118,17 @@ export default function TeacherDashboardPage() {
   );
 
   const loadData = () => {
-    if (!user || user.role !== "teacher") return;
+    if (!user || (user.role !== "teacher" && user.role !== "admin")) return;
     apiFetch<{
       students: StudentSummary[];
+      colleagueTeachers: ColleagueTeacherRow[];
       submissions: SubmissionRow[];
       assessments: AssessmentRow[];
       assignments: AssignmentRow[];
     }>("/api/teacher")
       .then((d) => {
         setStudents(d.students);
+        setColleagueTeachers(d.colleagueTeachers || []);
         setSubmissions(d.submissions);
         setAssessments(d.assessments);
         setAssignments(d.assignments);
@@ -142,6 +164,34 @@ export default function TeacherDashboardPage() {
       loadData();
     } catch (err) {
       setMsg({ type: "err", text: err instanceof Error ? err.message : "Failed" });
+    }
+  };
+
+  const handleAddColleagueTeacher = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMsg(null);
+    try {
+      const res = await apiFetch<{ message: string }>("/api/teacher", {
+        method: "POST",
+        body: JSON.stringify({
+          action: "ADD_COLLEAGUE_TEACHER",
+          full_name: ctName,
+          register_number: ctFacultyId,
+          college_name: user?.college_name,
+          course: ctDept,
+          semester: ctDesignation,
+          username: ctUser,
+          password: ctPass,
+        }),
+      });
+      setMsg({ type: "ok", text: res.message });
+      setCtName("");
+      setCtFacultyId("");
+      setCtUser("");
+      setCtPass("");
+      loadData();
+    } catch (err) {
+      setMsg({ type: "err", text: err instanceof Error ? err.message : "Failed to add teacher" });
     }
   };
 
@@ -186,9 +236,9 @@ export default function TeacherDashboardPage() {
     }
   };
 
-  if (!loading && (!user || user.role !== "teacher")) {
+  if (!loading && (!user || (user.role !== "teacher" && user.role !== "admin"))) {
     return (
-      <PortalShell pageTitle="Teacher / Admin Dashboard">
+      <PortalShell pageTitle="Teacher / Faculty Dashboard">
         <div className="bg-amber-50 border border-amber-300 rounded-lg p-5 text-sm space-y-3">
           <div className="font-bold text-[#0B1E3D] flex items-center gap-2">
             <GraduationCap className="w-5 h-5" />
@@ -209,7 +259,7 @@ export default function TeacherDashboardPage() {
   }
 
   return (
-    <PortalShell pageTitle="Teacher / Admin Management Dashboard">
+    <PortalShell pageTitle="Teacher / Faculty Management Dashboard">
       <div className="space-y-6">
         {msg && (
           <div
@@ -248,8 +298,8 @@ export default function TeacherDashboardPage() {
           </div>
         </div>
 
-        {/* Add Student + Create Assignment Forms */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* Add Student + Create Assignment + Add Same-College Teacher Forms */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           <form onSubmit={handleAddStudent} className="bg-white border border-slate-200 rounded-lg p-4 space-y-3">
             <div className="text-sm font-bold text-[#0B1E3D] flex items-center gap-2">
               <UserPlus className="w-4 h-4 text-blue-700" /> Add New Student Account
@@ -264,6 +314,31 @@ export default function TeacherDashboardPage() {
             </div>
             <button type="submit" className="bg-[#0B1E3D] hover:bg-blue-900 text-white text-xs font-semibold px-4 py-2 rounded cursor-pointer">
               Create Student Account
+            </button>
+          </form>
+
+          <form onSubmit={handleAddColleagueTeacher} className="bg-white border border-blue-200 rounded-lg p-4 space-y-3">
+            <div className="text-sm font-bold text-[#0B1E3D] flex items-center justify-between gap-2">
+              <span className="flex items-center gap-2">
+                <GraduationCap className="w-4 h-4 text-blue-700" /> Add Same-College Teacher
+              </span>
+              <span className="text-[10px] font-bold bg-blue-100 text-blue-900 px-2 py-0.5 rounded">
+                Same College Only
+              </span>
+            </div>
+            <div className="text-[11px] bg-slate-50 border border-slate-200 rounded px-2.5 py-1.5 text-slate-700">
+              College: <strong>{user?.college_name}</strong>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
+              <input value={ctName} onChange={(e) => setCtName(e.target.value)} required placeholder="Teacher Full Name *" className="px-2.5 py-1.5 border border-slate-300 rounded" />
+              <input value={ctFacultyId} onChange={(e) => setCtFacultyId(e.target.value)} required placeholder="Faculty ID *" className="px-2.5 py-1.5 border border-slate-300 rounded" />
+              <input value={ctDept} onChange={(e) => setCtDept(e.target.value)} required placeholder="Department" className="px-2.5 py-1.5 border border-slate-300 rounded" />
+              <input value={ctDesignation} onChange={(e) => setCtDesignation(e.target.value)} required placeholder="Designation" className="px-2.5 py-1.5 border border-slate-300 rounded" />
+              <input value={ctUser} onChange={(e) => setCtUser(e.target.value)} required placeholder="Teacher Username *" className="px-2.5 py-1.5 border border-slate-300 rounded" />
+              <input type="password" value={ctPass} onChange={(e) => setCtPass(e.target.value)} required minLength={4} placeholder="Password (min 4) *" className="px-2.5 py-1.5 border border-slate-300 rounded" />
+            </div>
+            <button type="submit" className="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-4 py-2 rounded cursor-pointer">
+              Add Same-College Teacher
             </button>
           </form>
 
@@ -362,6 +437,41 @@ export default function TeacherDashboardPage() {
                         Reset
                       </button>
                     </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Same-College Faculty Directory */}
+        <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+          <div className="bg-[#EBF2FA] px-4 py-2.5 border-b border-blue-200 text-xs font-bold text-[#0B1E3D] uppercase flex items-center justify-between gap-2">
+            <span className="flex items-center gap-2">
+              <GraduationCap className="w-4 h-4 text-blue-700" /> Same-College Faculty Directory ({user?.college_name})
+            </span>
+            <span>{colleagueTeachers.length} Faculty</span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left">
+              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                <tr>
+                  <th className="p-2.5">Faculty Name &amp; ID</th>
+                  <th className="p-2.5">Username</th>
+                  <th className="p-2.5">Department</th>
+                  <th className="p-2.5">Designation</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {colleagueTeachers.map((ct) => (
+                  <tr key={ct.id}>
+                    <td className="p-2.5">
+                      <div className="font-bold text-[#0B1E3D]">{ct.full_name}</div>
+                      <div className="font-mono text-[11px] text-slate-500">{ct.register_number}</div>
+                    </td>
+                    <td className="p-2.5 font-mono text-blue-800">@{ct.username}</td>
+                    <td className="p-2.5">{ct.course}</td>
+                    <td className="p-2.5">{ct.semester}</td>
                   </tr>
                 ))}
               </tbody>

@@ -5,8 +5,8 @@ import { MODULE_EXERCISES } from "@/lib/gst-data";
 
 export async function GET(req: NextRequest) {
   const user = getRequestUser(req);
-  if (!user || user.role !== "teacher") {
-    return NextResponse.json({ error: "Teacher access required." }, { status: 403 });
+  if (!user || (user.role !== "teacher" && user.role !== "admin")) {
+    return NextResponse.json({ error: "Teacher or Admin access required." }, { status: 403 });
   }
 
   const db = getDb();
@@ -67,6 +67,15 @@ export async function GET(req: NextRequest) {
 
   const totalPossibleMarks = MODULE_EXERCISES.reduce((acc, e) => acc + e.maxMarks, 0);
 
+  const colleagueTeachers = db
+    .prepare(
+      `SELECT id, username, full_name, register_number, college_name, course, semester, created_at
+       FROM users
+       WHERE role = 'teacher' AND LOWER(TRIM(college_name)) = LOWER(TRIM(?))
+       ORDER BY id DESC`
+    )
+    .all(user.college_name);
+
   const studentSummaries = students.map((st) => {
     const subs = submissions.filter((s) => s.user_id === st.id);
     const earned = subs.reduce((acc, s) => acc + s.score, 0);
@@ -84,6 +93,7 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     students: studentSummaries,
+    colleagueTeachers,
     submissions: submissions.map((s) => ({
       ...s,
       mistakes: JSON.parse(s.mistakes_json || "[]"),
@@ -95,8 +105,8 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const user = getRequestUser(req);
-  if (!user || user.role !== "teacher") {
-    return NextResponse.json({ error: "Teacher access required." }, { status: 403 });
+  if (!user || (user.role !== "teacher" && user.role !== "admin")) {
+    return NextResponse.json({ error: "Teacher or Admin access required." }, { status: 403 });
   }
 
   try {
@@ -128,6 +138,66 @@ export async function POST(req: NextRequest) {
 
       logActivity(user.id, null, "Teacher Added Student", `${fullName} (${registerNumber})`);
       return NextResponse.json({ ok: true, message: `Student ${fullName} added successfully.` }, { status: 201 });
+    }
+
+    if (action === "ADD_COLLEAGUE_TEACHER") {
+      const username = String(b.username || "").trim();
+      const password = String(b.password || "");
+      const fullName = String(b.full_name || "").trim();
+      const facultyId = String(b.register_number || "").trim();
+      const requestedCollege = String(b.college_name || user.college_name).trim();
+      const department = String(b.course || user.course || "Department of Commerce & Taxation").trim();
+      const designation = String(b.semester || "Faculty").trim();
+
+      if (!fullName || !facultyId || !username || password.length < 4) {
+        return NextResponse.json(
+          { error: "Teacher name, Faculty ID, username, and password (min 4 chars) are required." },
+          { status: 400 }
+        );
+      }
+
+      if (requestedCollege.toLowerCase() !== user.college_name.trim().toLowerCase()) {
+        return NextResponse.json(
+          {
+            error: `Same-college restriction: you can only add teachers belonging to "${user.college_name}".`,
+          },
+          { status: 403 }
+        );
+      }
+
+      const exists = db
+        .prepare("SELECT id FROM users WHERE LOWER(username) = LOWER(?)")
+        .get(username);
+      if (exists) {
+        return NextResponse.json({ error: "Username already exists." }, { status: 409 });
+      }
+
+      db.prepare(
+        `INSERT INTO users (username, password_hash, role, full_name, register_number, college_name, course, semester)
+         VALUES (?, ?, 'teacher', ?, ?, ?, ?, ?)`
+      ).run(
+        username,
+        hashPassword(password),
+        fullName,
+        facultyId,
+        user.college_name,
+        department,
+        designation
+      );
+
+      logActivity(
+        user.id,
+        null,
+        "Teacher Added Same-College Faculty",
+        `${fullName} (${facultyId}) at ${user.college_name}`
+      );
+      return NextResponse.json(
+        {
+          ok: true,
+          message: `Teacher ${fullName} (@${username}) added to ${user.college_name}.`,
+        },
+        { status: 201 }
+      );
     }
 
     if (action === "CREATE_ASSIGNMENT") {

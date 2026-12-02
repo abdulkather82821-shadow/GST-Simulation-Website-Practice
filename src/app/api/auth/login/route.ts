@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
           id: number;
           username: string;
           password_hash: string;
-          role: "student" | "teacher";
+          role: "student" | "teacher" | "admin";
           full_name: string;
           register_number: string;
           college_name: string;
