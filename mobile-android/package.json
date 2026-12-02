@@ -1,0 +1,17 @@
+{
+  "name": "gst-simulation-portal-android",
+  "version": "1.0.0",
+  "description": "GST Simulation Portal - Android Capacitor APK Wrapper",
+  "private": true,
+  "scripts": {
+    "cap:add": "npx cap add android",
+    "cap:sync": "npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}
