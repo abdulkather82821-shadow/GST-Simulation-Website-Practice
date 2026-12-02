@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+:root {
+  --gst-navy: #0b1e3d;
+  --gst-navy-light: #132b54;
+  --gst-blue: #1d4ed8;
+  --gst-ice: #f3f7fc;
+  --gst-ice-2: #e6effa;
+}
+
+body {
+  background-color: #f3f7fc;
+  color: #0f172a;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .print-full {
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+}
