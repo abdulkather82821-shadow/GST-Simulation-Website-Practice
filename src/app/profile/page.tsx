@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import PortalShell from "@/components/PortalShell";
 import { useAuth } from "@/components/AuthProvider";
-import { apiFetch } from "@/lib/client-api";
+import { apiFetch, setStoredToken } from "@/lib/client-api";
 
 interface ProfileRecord {
   id: number;
@@ -70,7 +70,7 @@ export default function ProfileSettingsPage() {
 
     setSaving(true);
     try {
-      const res = await apiFetch<{ profile: ProfileRecord; message: string }>("/api/auth/profile", {
+      const res = await apiFetch<{ profile: ProfileRecord; token?: string; message: string }>("/api/auth/profile", {
         method: "PATCH",
         body: JSON.stringify({
           full_name: fullName,
@@ -82,6 +82,9 @@ export default function ProfileSettingsPage() {
           new_password: newPassword || undefined,
         }),
       });
+      if (res.token) {
+        setStoredToken(res.token);
+      }
       setProfile(res.profile);
       setCurrentPassword("");
       setNewPassword("");

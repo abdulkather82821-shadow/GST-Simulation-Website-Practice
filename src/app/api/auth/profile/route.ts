@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getRequestUser, logActivity } from "@/lib/auth";
+import {
+  createSessionForUser,
+  getRequestUser,
+  logActivity,
+  SESSION_COOKIE_NAME,
+  SessionUser,
+} from "@/lib/auth";
 import { getDb, hashPassword } from "@/lib/db";
 
 export async function GET(req: NextRequest) {
@@ -99,15 +105,37 @@ export async function PATCH(req: NextRequest) {
         `SELECT id, username, role, full_name, register_number, college_name, course, semester, created_at
          FROM users WHERE id = ?`
       )
-      .get(user.id);
+      .get(user.id) as unknown as SessionUser & { created_at: string };
 
-    return NextResponse.json({
+    const refreshedToken = createSessionForUser(
+      {
+        id: updated.id,
+        username: updated.username,
+        role: updated.role,
+        full_name: updated.full_name,
+        register_number: updated.register_number,
+        college_name: updated.college_name,
+        course: updated.course,
+        semester: updated.semester,
+      },
+      { synced: true }
+    );
+
+    const res = NextResponse.json({
       ok: true,
       profile: updated,
+      token: refreshedToken,
       message: newPassword
         ? "Profile settings and password updated successfully."
         : "Profile settings saved successfully.",
     });
+    res.cookies.set(SESSION_COOKIE_NAME, refreshedToken, {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+      maxAge: 7 * 24 * 60 * 60,
+    });
+    return res;
   } catch (err) {
     console.error("Profile update error:", err);
     return NextResponse.json({ error: "Failed to update profile." }, { status: 500 });
