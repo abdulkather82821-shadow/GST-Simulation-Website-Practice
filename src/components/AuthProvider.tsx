@@ -39,8 +39,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refreshUser = useCallback(async () => {
     try {
       const data = await apiFetch<{ user: UserProfile | null }>("/api/auth/me");
+      if (!data.user) {
+        setStoredToken(null);
+      }
       setUser(data.user);
     } catch {
+      setStoredToken(null);
       setUser(null);
     } finally {
       setLoading(false);
