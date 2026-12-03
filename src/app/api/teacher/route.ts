@@ -4,29 +4,29 @@ import { getDb, hashPassword } from "@/lib/db";
 import { MODULE_EXERCISES } from "@/lib/gst-data";
 
 export async function GET(req: NextRequest) {
-  const user = getRequestUser(req);
+  const user = await getRequestUser(req);
   if (!user || (user.role !== "teacher" && user.role !== "admin")) {
     return NextResponse.json({ error: "Teacher or Admin access required." }, { status: 403 });
   }
 
-  const db = getDb();
-  const students = db
+  const db = await getDb();
+  const students = await db
     .prepare(
       `SELECT id, username, full_name, register_number, college_name, course, semester, created_at
        FROM users WHERE role = 'student' ORDER BY id ASC`
     )
-    .all() as {
-    id: number;
-    username: string;
-    full_name: string;
-    register_number: string;
-    college_name: string;
-    course: string;
-    semester: string;
-    created_at: string;
-  }[];
+    .all<{
+      id: number;
+      username: string;
+      full_name: string;
+      register_number: string;
+      college_name: string;
+      course: string;
+      semester: string;
+      created_at: string;
+    }>();
 
-  const submissions = db
+  const submissions = await db
     .prepare(
       `SELECT es.id, es.user_id, es.module_id, es.score, es.max_marks, es.is_passed, es.mistakes_json, es.submitted_at,
               u.full_name, u.register_number
@@ -34,20 +34,20 @@ export async function GET(req: NextRequest) {
        JOIN users u ON u.id = es.user_id
        ORDER BY es.submitted_at DESC`
     )
-    .all() as {
-    id: number;
-    user_id: number;
-    module_id: number;
-    score: number;
-    max_marks: number;
-    is_passed: number;
-    mistakes_json: string;
-    submitted_at: string;
-    full_name: string;
-    register_number: string;
-  }[];
+    .all<{
+      id: number;
+      user_id: number;
+      module_id: number;
+      score: number;
+      max_marks: number;
+      is_passed: number;
+      mistakes_json: string;
+      submitted_at: string;
+      full_name: string;
+      register_number: string;
+    }>();
 
-  const assessments = db
+  const assessments = await db
     .prepare(
       `SELECT aa.*, u.full_name, u.register_number
        FROM assessment_attempts aa
@@ -56,7 +56,7 @@ export async function GET(req: NextRequest) {
     )
     .all();
 
-  const assignments = db
+  const assignments = await db
     .prepare(
       `SELECT a.*, u.full_name as assigned_student_name
        FROM assignments a
@@ -67,7 +67,7 @@ export async function GET(req: NextRequest) {
 
   const totalPossibleMarks = MODULE_EXERCISES.reduce((acc, e) => acc + e.maxMarks, 0);
 
-  const colleagueTeachers = db
+  const colleagueTeachers = await db
     .prepare(
       `SELECT id, username, full_name, register_number, college_name, course, semester, created_at
        FROM users
@@ -77,12 +77,13 @@ export async function GET(req: NextRequest) {
     .all(user.college_name);
 
   const studentSummaries = students.map((st) => {
-    const subs = submissions.filter((s) => s.user_id === st.id);
-    const earned = subs.reduce((acc, s) => acc + s.score, 0);
-    const completedMax = subs.reduce((acc, s) => acc + s.max_marks, 0);
+    const subs = submissions.filter((s) => Number(s.user_id) === Number(st.id));
+    const earned = subs.reduce((acc, s) => acc + Number(s.score), 0);
+    const completedMax = subs.reduce((acc, s) => acc + Number(s.max_marks), 0);
     const avgPercent = completedMax > 0 ? Math.round((earned / completedMax) * 1000) / 10 : 0;
     return {
       ...st,
+      id: Number(st.id),
       completedCount: subs.length,
       totalExercises: MODULE_EXERCISES.length,
       earnedMarks: earned,
@@ -104,7 +105,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const user = getRequestUser(req);
+  const user = await getRequestUser(req);
   if (!user || (user.role !== "teacher" && user.role !== "admin")) {
     return NextResponse.json({ error: "Teacher or Admin access required." }, { status: 403 });
   }
@@ -112,7 +113,7 @@ export async function POST(req: NextRequest) {
   try {
     const b = await req.json();
     const action = String(b.action || "");
-    const db = getDb();
+    const db = await getDb();
 
     if (action === "ADD_STUDENT") {
       const username = String(b.username || "").trim();
@@ -126,17 +127,21 @@ export async function POST(req: NextRequest) {
       if (!username || !fullName || !registerNumber) {
         return NextResponse.json({ error: "Name, register number, and username are required." }, { status: 400 });
       }
-      const exists = db.prepare("SELECT id FROM users WHERE username = ?").get(username);
+      const exists = await db
+        .prepare("SELECT id FROM users WHERE LOWER(username) = LOWER(?)")
+        .get(username);
       if (exists) {
         return NextResponse.json({ error: "Username already exists." }, { status: 409 });
       }
 
-      db.prepare(
-        `INSERT INTO users (username, password_hash, role, full_name, register_number, college_name, course, semester)
-         VALUES (?, ?, 'student', ?, ?, ?, ?, ?)`
-      ).run(username, hashPassword(password), fullName, registerNumber, collegeName, course, semester);
+      await db
+        .prepare(
+          `INSERT INTO users (username, password_hash, role, full_name, register_number, college_name, course, semester)
+           VALUES (?, ?, 'student', ?, ?, ?, ?, ?)`
+        )
+        .run(username, hashPassword(password), fullName, registerNumber, collegeName, course, semester);
 
-      logActivity(user.id, null, "Teacher Added Student", `${fullName} (${registerNumber})`);
+      await logActivity(user.id, null, "Teacher Added Student", `${fullName} (${registerNumber})`);
       return NextResponse.json({ ok: true, message: `Student ${fullName} added successfully.` }, { status: 201 });
     }
 
@@ -165,27 +170,29 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const exists = db
+      const exists = await db
         .prepare("SELECT id FROM users WHERE LOWER(username) = LOWER(?)")
         .get(username);
       if (exists) {
         return NextResponse.json({ error: "Username already exists." }, { status: 409 });
       }
 
-      db.prepare(
-        `INSERT INTO users (username, password_hash, role, full_name, register_number, college_name, course, semester)
-         VALUES (?, ?, 'teacher', ?, ?, ?, ?, ?)`
-      ).run(
-        username,
-        hashPassword(password),
-        fullName,
-        facultyId,
-        user.college_name,
-        department,
-        designation
-      );
+      await db
+        .prepare(
+          `INSERT INTO users (username, password_hash, role, full_name, register_number, college_name, course, semester)
+           VALUES (?, ?, 'teacher', ?, ?, ?, ?, ?)`
+        )
+        .run(
+          username,
+          hashPassword(password),
+          fullName,
+          facultyId,
+          user.college_name,
+          department,
+          designation
+        );
 
-      logActivity(
+      await logActivity(
         user.id,
         null,
         "Teacher Added Same-College Faculty",
@@ -212,12 +219,14 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Assignment title is required." }, { status: 400 });
       }
 
-      db.prepare(
-        `INSERT INTO assignments (title, module_id, assigned_to_user_id, max_marks, due_date, instructions, created_by)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`
-      ).run(title, moduleId, assignedToUserId, maxMarks, dueDate, instructions, user.id);
+      await db
+        .prepare(
+          `INSERT INTO assignments (title, module_id, assigned_to_user_id, max_marks, due_date, instructions, created_by)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`
+        )
+        .run(title, moduleId, assignedToUserId, maxMarks, dueDate, instructions, user.id);
 
-      logActivity(user.id, moduleId, "Assignment Created", `${title} (Module ${moduleId})`);
+      await logActivity(user.id, moduleId, "Assignment Created", `${title} (Module ${moduleId})`);
       return NextResponse.json({ ok: true, message: "Assignment created and published." }, { status: 201 });
     }
 
@@ -226,16 +235,15 @@ export async function POST(req: NextRequest) {
       const moduleId = b.module_id ? Number(b.module_id) : null;
 
       if (targetUserId && moduleId) {
-        db.prepare("DELETE FROM exercise_submissions WHERE user_id = ? AND module_id = ?").run(
-          targetUserId,
-          moduleId
-        );
+        await db
+          .prepare("DELETE FROM exercise_submissions WHERE user_id = ? AND module_id = ?")
+          .run(targetUserId, moduleId);
       } else if (targetUserId) {
-        db.prepare("DELETE FROM exercise_submissions WHERE user_id = ?").run(targetUserId);
+        await db.prepare("DELETE FROM exercise_submissions WHERE user_id = ?").run(targetUserId);
       } else {
-        db.prepare("DELETE FROM exercise_submissions").run();
+        await db.prepare("DELETE FROM exercise_submissions").run();
       }
-      logActivity(user.id, moduleId, "Exercises Reset", targetUserId ? `Student #${targetUserId}` : "All students");
+      await logActivity(user.id, moduleId, "Exercises Reset", targetUserId ? `Student #${targetUserId}` : "All students");
       return NextResponse.json({ ok: true, message: "Practice exercise records reset successfully." });
     }
 

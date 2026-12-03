@@ -4,18 +4,18 @@ import { getDb } from "@/lib/db";
 import { validatePanFormat } from "@/lib/gst-engine";
 
 export async function GET(req: NextRequest) {
-  const user = getRequestUser(req);
+  const user = await getRequestUser(req);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const db = getDb();
-  const rows = db
+  const db = await getDb();
+  const rows = await db
     .prepare("SELECT * FROM gst_registrations WHERE user_id = ? ORDER BY id DESC")
     .all(user.id);
   return NextResponse.json({ registrations: rows });
 }
 
 export async function POST(req: NextRequest) {
-  const user = getRequestUser(req);
+  const user = await getRequestUser(req);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   try {
@@ -52,8 +52,8 @@ export async function POST(req: NextRequest) {
         : "Submitted - Pending Verification"
       : "TRN Generated (Draft)";
 
-    const db = getDb();
-    const res = db
+    const db = await getDb();
+    const res = await db
       .prepare(
         `INSERT INTO gst_registrations (
           user_id, trn, arn, sample_gstin, legal_name, trade_name, pan, constitution,
@@ -82,11 +82,11 @@ export async function POST(req: NextRequest) {
         status
       );
 
-    const created = db
+    const created = await db
       .prepare("SELECT * FROM gst_registrations WHERE id = ?")
       .get(Number(res.lastInsertRowid));
 
-    logActivity(
+    await logActivity(
       user.id,
       1,
       submitFinal ? "Mock GST REG-01 Submitted" : "Mock TRN Generated",
@@ -101,15 +101,15 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const user = getRequestUser(req);
+  const user = await getRequestUser(req);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const b = await req.json();
   const id = Number(b.id);
-  const db = getDb();
-  const existing = db
+  const db = await getDb();
+  const existing = await db
     .prepare("SELECT * FROM gst_registrations WHERE id = ? AND user_id = ?")
-    .get(id, user.id) as { id: number; state_code: string; pan: string } | undefined;
+    .get<{ id: number; state_code: string; pan: string }>(id, user.id);
 
   if (!existing) {
     return NextResponse.json({ error: "Registration record not found." }, { status: 404 });
@@ -117,11 +117,13 @@ export async function PATCH(req: NextRequest) {
 
   const arn = `SIM-ARN-${existing.state_code}26${Math.floor(100000 + Math.random() * 900000)}Z`;
   const sampleGstin = `${existing.state_code}${existing.pan}1Z5-SIM`;
-  db.prepare(
-    "UPDATE gst_registrations SET arn = COALESCE(arn, ?), sample_gstin = COALESCE(sample_gstin, ?), aadhaar_verified = 1, status = 'Approved (Sample GSTIN Issued)' WHERE id = ?"
-  ).run(arn, sampleGstin, id);
+  await db
+    .prepare(
+      "UPDATE gst_registrations SET arn = COALESCE(arn, ?), sample_gstin = COALESCE(sample_gstin, ?), aadhaar_verified = 1, status = 'Approved (Sample GSTIN Issued)' WHERE id = ?"
+    )
+    .run(arn, sampleGstin, id);
 
-  const updated = db.prepare("SELECT * FROM gst_registrations WHERE id = ?").get(id);
-  logActivity(user.id, 1, "Mock ARN Approved", `Sample GSTIN issued for registration #${id}`);
+  const updated = await db.prepare("SELECT * FROM gst_registrations WHERE id = ?").get(id);
+  await logActivity(user.id, 1, "Mock ARN Approved", `Sample GSTIN issued for registration #${id}`);
   return NextResponse.json({ registration: updated });
 }

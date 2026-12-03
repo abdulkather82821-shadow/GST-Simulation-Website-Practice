@@ -9,13 +9,13 @@ import {
 import { getDb, hashPassword } from "@/lib/db";
 
 export async function GET(req: NextRequest) {
-  const user = getRequestUser(req);
+  const user = await getRequestUser(req);
   if (!user) {
     return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   }
 
-  const db = getDb();
-  const row = db
+  const db = await getDb();
+  const row = await db
     .prepare(
       `SELECT id, username, role, full_name, register_number, college_name, course, semester, created_at
        FROM users WHERE id = ?`
@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const user = getRequestUser(req);
+  const user = await getRequestUser(req);
   if (!user) {
     return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   }
@@ -48,7 +48,7 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
-    const db = getDb();
+    const db = await getDb();
 
     if (newPassword) {
       if (newPassword.length < 4) {
@@ -64,9 +64,9 @@ export async function PATCH(req: NextRequest) {
         );
       }
 
-      const existing = db
+      const existing = await db
         .prepare("SELECT password_hash FROM users WHERE id = ?")
-        .get(user.id) as { password_hash: string } | undefined;
+        .get<{ password_hash: string }>(user.id);
 
       if (!existing || existing.password_hash !== hashPassword(currentPassword)) {
         return NextResponse.json(
@@ -75,41 +75,45 @@ export async function PATCH(req: NextRequest) {
         );
       }
 
-      db.prepare(
-        `UPDATE users
-         SET full_name = ?, register_number = ?, college_name = ?, course = ?, semester = ?, password_hash = ?
-         WHERE id = ?`
-      ).run(
-        fullName,
-        registerNumber,
-        collegeName,
-        course,
-        semester,
-        hashPassword(newPassword),
-        user.id
-      );
+      await db
+        .prepare(
+          `UPDATE users
+           SET full_name = ?, register_number = ?, college_name = ?, course = ?, semester = ?, password_hash = ?
+           WHERE id = ?`
+        )
+        .run(
+          fullName,
+          registerNumber,
+          collegeName,
+          course,
+          semester,
+          hashPassword(newPassword),
+          user.id
+        );
 
-      logActivity(user.id, null, "Profile & Password Updated", `${user.role} updated profile and password`);
+      await logActivity(user.id, null, "Profile & Password Updated", `${user.role} updated profile and password`);
     } else {
-      db.prepare(
-        `UPDATE users
-         SET full_name = ?, register_number = ?, college_name = ?, course = ?, semester = ?
-         WHERE id = ?`
-      ).run(fullName, registerNumber, collegeName, course, semester, user.id);
+      await db
+        .prepare(
+          `UPDATE users
+           SET full_name = ?, register_number = ?, college_name = ?, course = ?, semester = ?
+           WHERE id = ?`
+        )
+        .run(fullName, registerNumber, collegeName, course, semester, user.id);
 
-      logActivity(user.id, null, "Profile Updated", `${user.role} updated profile details`);
+      await logActivity(user.id, null, "Profile Updated", `${user.role} updated profile details`);
     }
 
-    const updated = db
+    const updated = (await db
       .prepare(
         `SELECT id, username, role, full_name, register_number, college_name, course, semester, created_at
          FROM users WHERE id = ?`
       )
-      .get(user.id) as unknown as SessionUser & { created_at: string };
+      .get(user.id)) as unknown as SessionUser & { created_at: string };
 
     const refreshedToken = createSessionForUser(
       {
-        id: updated.id,
+        id: Number(updated.id),
         username: updated.username,
         role: updated.role,
         full_name: updated.full_name,

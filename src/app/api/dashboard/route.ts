@@ -5,43 +5,43 @@ import { MODULE_EXERCISES } from "@/lib/gst-data";
 import { getGrade } from "@/lib/gst-engine";
 
 export async function GET(req: NextRequest) {
-  const user = getRequestUser(req);
+  const user = await getRequestUser(req);
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const db = getDb();
+  const db = await getDb();
 
-  const submissions = db
+  const submissions = await db
     .prepare(
       `SELECT module_id, score, max_marks, is_passed, answers_json, mistakes_json, submitted_at
        FROM exercise_submissions WHERE user_id = ? ORDER BY module_id ASC`
     )
-    .all(user.id) as {
-    module_id: number;
-    score: number;
-    max_marks: number;
-    is_passed: number;
-    answers_json: string;
-    mistakes_json: string;
-    submitted_at: string;
-  }[];
+    .all<{
+      module_id: number;
+      score: number;
+      max_marks: number;
+      is_passed: number;
+      answers_json: string;
+      mistakes_json: string;
+      submitted_at: string;
+    }>(user.id);
 
-  const assessments = db
+  const assessments = await db
     .prepare(
       `SELECT id, level, module_filter, total_questions, score, max_marks, percentage, grade, submitted_at
        FROM assessment_attempts WHERE user_id = ? ORDER BY id DESC LIMIT 15`
     )
     .all(user.id);
 
-  const activities = db
+  const activities = await db
     .prepare(
       `SELECT id, module_id, action, details, created_at
        FROM activity_logs WHERE user_id = ? ORDER BY id DESC LIMIT 15`
     )
     .all(user.id);
 
-  const assignments = db
+  const assignments = await db
     .prepare(
       `SELECT id, title, module_id, max_marks, due_date, instructions, created_at
        FROM assignments
@@ -54,9 +54,9 @@ export async function GET(req: NextRequest) {
   const completedExercises = submissions.length;
   const pendingExercises = totalExercises - completedExercises;
 
-  const earnedMarks = submissions.reduce((acc, s) => acc + s.score, 0);
+  const earnedMarks = submissions.reduce((acc, s) => acc + Number(s.score), 0);
   const possibleMaxMarks = MODULE_EXERCISES.reduce((acc, e) => acc + e.maxMarks, 0);
-  const completedMaxMarks = submissions.reduce((acc, s) => acc + s.max_marks, 0);
+  const completedMaxMarks = submissions.reduce((acc, s) => acc + Number(s.max_marks), 0);
 
   const overallPercent =
     completedMaxMarks > 0
@@ -69,15 +69,15 @@ export async function GET(req: NextRequest) {
 
   const gradeInfo = getGrade(completedExercises > 0 ? attemptedAccuracy : 0);
 
-  const registrationsCount = (
-    db.prepare("SELECT COUNT(*) as cnt FROM gst_registrations WHERE user_id = ?").get(user.id) as { cnt: number }
-  ).cnt;
-  const invoicesCount = (
-    db.prepare("SELECT COUNT(*) as cnt FROM gst_invoices WHERE user_id = ?").get(user.id) as { cnt: number }
-  ).cnt;
-  const ewaybillsCount = (
-    db.prepare("SELECT COUNT(*) as cnt FROM gst_ewaybills WHERE user_id = ?").get(user.id) as { cnt: number }
-  ).cnt;
+  const regRow = await db
+    .prepare("SELECT COUNT(*) as cnt FROM gst_registrations WHERE user_id = ?")
+    .get<{ cnt: number | string }>(user.id);
+  const invRow = await db
+    .prepare("SELECT COUNT(*) as cnt FROM gst_invoices WHERE user_id = ?")
+    .get<{ cnt: number | string }>(user.id);
+  const ewbRow = await db
+    .prepare("SELECT COUNT(*) as cnt FROM gst_ewaybills WHERE user_id = ?")
+    .get<{ cnt: number | string }>(user.id);
 
   return NextResponse.json({
     stats: {
@@ -90,9 +90,9 @@ export async function GET(req: NextRequest) {
       overallPercent,
       attemptedAccuracy,
       grade: gradeInfo.label,
-      registrationsCount,
-      invoicesCount,
-      ewaybillsCount,
+      registrationsCount: Number(regRow?.cnt ?? 0),
+      invoicesCount: Number(invRow?.cnt ?? 0),
+      ewaybillsCount: Number(ewbRow?.cnt ?? 0),
     },
     submissions: submissions.map((s) => ({
       ...s,

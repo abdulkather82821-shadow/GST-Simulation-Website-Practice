@@ -5,29 +5,29 @@ import { ASSESSMENT_BANK, evaluateAssessmentAnswer } from "@/lib/assessment-bank
 import { getGrade } from "@/lib/gst-engine";
 
 export async function GET(req: NextRequest) {
-  const user = getRequestUser(req);
+  const user = await getRequestUser(req);
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const db = getDb();
-  const attempts = db
+  const db = await getDb();
+  const attempts = await db
     .prepare(
       `SELECT id, level, module_filter, total_questions, score, max_marks, percentage, grade, details_json, submitted_at
        FROM assessment_attempts WHERE user_id = ? ORDER BY id DESC LIMIT 20`
     )
-    .all(user.id) as {
-    id: number;
-    level: string;
-    module_filter: string;
-    total_questions: number;
-    score: number;
-    max_marks: number;
-    percentage: number;
-    grade: string;
-    details_json: string;
-    submitted_at: string;
-  }[];
+    .all<{
+      id: number;
+      level: string;
+      module_filter: string;
+      total_questions: number;
+      score: number;
+      max_marks: number;
+      percentage: number;
+      grade: string;
+      details_json: string;
+      submitted_at: string;
+    }>(user.id);
 
   return NextResponse.json({
     attempts: attempts.map((a) => ({
@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const user = getRequestUser(req);
+  const user = await getRequestUser(req);
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -83,8 +83,8 @@ export async function POST(req: NextRequest) {
     const percentage = maxMarks > 0 ? Math.round((totalScore / maxMarks) * 1000) / 10 : 0;
     const grade = getGrade(percentage).label;
 
-    const db = getDb();
-    const res = db
+    const db = await getDb();
+    const res = await db
       .prepare(
         `INSERT INTO assessment_attempts (user_id, level, module_filter, total_questions, score, max_marks, percentage, grade, details_json)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
@@ -101,7 +101,7 @@ export async function POST(req: NextRequest) {
         JSON.stringify(details)
       );
 
-    logActivity(
+    await logActivity(
       user.id,
       null,
       `Assessment Completed (${level})`,

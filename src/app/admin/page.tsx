@@ -241,6 +241,9 @@ export default function AdminDashboardPage() {
                   onChange={(e) => setAdminUsername(e.target.value)}
                   required
                   autoComplete="off"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   placeholder="Enter administrator username"
                   className="w-full px-3 py-2 text-sm border border-slate-300 rounded"
                 />
