@@ -12,30 +12,28 @@ export interface MistakeItem {
 }
 
 export async function GET(req: NextRequest) {
-  const user = getRequestUser(req);
+  const user = await getRequestUser(req);
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const db = getDb();
+  const db = await getDb();
   const moduleIdParam = req.nextUrl.searchParams.get("moduleId");
 
   if (moduleIdParam) {
     const modId = Number(moduleIdParam);
-    const sub = db
+    const sub = await db
       .prepare(
         "SELECT module_id, answers_json, score, max_marks, is_passed, mistakes_json, submitted_at FROM exercise_submissions WHERE user_id = ? AND module_id = ?"
       )
-      .get(user.id, modId) as
-      | {
-          module_id: number;
-          answers_json: string;
-          score: number;
-          max_marks: number;
-          is_passed: number;
-          mistakes_json: string;
-          submitted_at: string;
-        }
-      | undefined;
+      .get<{
+        module_id: number;
+        answers_json: string;
+        score: number;
+        max_marks: number;
+        is_passed: number;
+        mistakes_json: string;
+        submitted_at: string;
+      }>(user.id, modId);
 
     if (!sub) {
       return NextResponse.json({ submission: null });
@@ -43,10 +41,10 @@ export async function GET(req: NextRequest) {
     const ex = MODULE_EXERCISES.find((e) => e.moduleId === modId);
     return NextResponse.json({
       submission: {
-        moduleId: sub.module_id,
+        moduleId: Number(sub.module_id),
         answers: JSON.parse(sub.answers_json),
-        score: sub.score,
-        maxMarks: sub.max_marks,
+        score: Number(sub.score),
+        maxMarks: Number(sub.max_marks),
         isPassed: Boolean(sub.is_passed),
         mistakes: JSON.parse(sub.mistakes_json),
         submittedAt: sub.submitted_at,
@@ -56,7 +54,7 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  const rows = db
+  const rows = await db
     .prepare(
       "SELECT module_id, score, max_marks, is_passed, submitted_at FROM exercise_submissions WHERE user_id = ? ORDER BY module_id ASC"
     )
@@ -65,7 +63,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const user = getRequestUser(req);
+  const user = await getRequestUser(req);
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -80,7 +78,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Exercise not found." }, { status: 404 });
     }
 
-    // Validate that all required fields have a non-empty response
     for (const f of ex.fields) {
       const val = answers[f.key];
       if (val === undefined || val === null || String(val).trim() === "") {
@@ -102,7 +99,7 @@ export async function POST(req: NextRequest) {
       let isCorrect = false;
       if (typeof expected === "number") {
         const cleaned = Number(String(rawStudent).replace(/[₹,\s%]/g, ""));
-        const tolerance = f.key.includes("Weight") ? 0.15 : 1; // allow ₹1 rounding or 0.15% weight tolerance
+        const tolerance = f.key.includes("Weight") ? 0.15 : 1;
         isCorrect = Number.isFinite(cleaned) && Math.abs(cleaned - expected) <= tolerance;
       } else {
         isCorrect = String(rawStudent).trim().toUpperCase() === String(expected).trim().toUpperCase();
@@ -124,28 +121,30 @@ export async function POST(req: NextRequest) {
     const score = Math.round(((correctCount / totalFields) * ex.maxMarks) * 10) / 10;
     const isPassed = correctCount === totalFields || score >= ex.maxMarks * 0.6;
 
-    const db = getDb();
-    db.prepare(
-      `INSERT INTO exercise_submissions (user_id, module_id, answers_json, score, max_marks, is_passed, mistakes_json, submitted_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))
-       ON CONFLICT(user_id, module_id) DO UPDATE SET
-         answers_json = excluded.answers_json,
-         score = excluded.score,
-         max_marks = excluded.max_marks,
-         is_passed = excluded.is_passed,
-         mistakes_json = excluded.mistakes_json,
-         submitted_at = datetime('now')`
-    ).run(
-      user.id,
-      moduleId,
-      JSON.stringify(answers),
-      score,
-      ex.maxMarks,
-      isPassed ? 1 : 0,
-      JSON.stringify(mistakes)
-    );
+    const db = await getDb();
+    await db
+      .prepare(
+        `INSERT INTO exercise_submissions (user_id, module_id, answers_json, score, max_marks, is_passed, mistakes_json, submitted_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+         ON CONFLICT(user_id, module_id) DO UPDATE SET
+           answers_json = excluded.answers_json,
+           score = excluded.score,
+           max_marks = excluded.max_marks,
+           is_passed = excluded.is_passed,
+           mistakes_json = excluded.mistakes_json,
+           submitted_at = CURRENT_TIMESTAMP`
+      )
+      .run(
+        user.id,
+        moduleId,
+        JSON.stringify(answers),
+        score,
+        ex.maxMarks,
+        isPassed ? 1 : 0,
+        JSON.stringify(mistakes)
+      );
 
-    logActivity(
+    await logActivity(
       user.id,
       moduleId,
       `Module ${moduleId} Exercise Submitted`,

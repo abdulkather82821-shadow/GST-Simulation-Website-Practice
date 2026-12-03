@@ -3,18 +3,18 @@ import { getRequestUser, logActivity } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 
 export async function GET(req: NextRequest) {
-  const user = getRequestUser(req);
+  const user = await getRequestUser(req);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const db = getDb();
-  const rows = db
+  const db = await getDb();
+  const rows = await db
     .prepare("SELECT * FROM purchase_register WHERE user_id = ? ORDER BY id DESC")
     .all(user.id);
   return NextResponse.json({ purchases: rows });
 }
 
 export async function POST(req: NextRequest) {
-  const user = getRequestUser(req);
+  const user = await getRequestUser(req);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   try {
@@ -36,8 +36,8 @@ export async function POST(req: NextRequest) {
         ? gstPaid
         : 0;
 
-    const db = getDb();
-    const res = db
+    const db = await getDb();
+    const res = await db
       .prepare(
         `INSERT INTO purchase_register (
           user_id, vendor_name, vendor_gstin, invoice_no, invoice_date, description,
@@ -62,11 +62,11 @@ export async function POST(req: NextRequest) {
         eligibleItc
       );
 
-    const created = db
+    const created = await db
       .prepare("SELECT * FROM purchase_register WHERE id = ?")
       .get(Number(res.lastInsertRowid));
 
-    logActivity(
+    await logActivity(
       user.id,
       7,
       "Purchase Invoice Added",

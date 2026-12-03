@@ -3,18 +3,18 @@ import { getRequestUser, logActivity } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 
 export async function GET(req: NextRequest) {
-  const user = getRequestUser(req);
+  const user = await getRequestUser(req);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const db = getDb();
-  const rows = db
+  const db = await getDb();
+  const rows = await db
     .prepare("SELECT * FROM gst_invoices WHERE user_id = ? ORDER BY id DESC")
     .all(user.id);
   return NextResponse.json({ invoices: rows });
 }
 
 export async function POST(req: NextRequest) {
-  const user = getRequestUser(req);
+  const user = await getRequestUser(req);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   try {
@@ -23,8 +23,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Supplier, customer, invoice number, and at least 1 line item are required." }, { status: 400 });
     }
 
-    const db = getDb();
-    const res = db
+    const db = await getDb();
+    const res = await db
       .prepare(
         `INSERT INTO gst_invoices (
           user_id, doc_type, invoice_no, invoice_date, supplier_name, supplier_gstin,
@@ -52,11 +52,11 @@ export async function POST(req: NextRequest) {
         Number(b.grand_total || 0)
       );
 
-    const created = db
+    const created = await db
       .prepare("SELECT * FROM gst_invoices WHERE id = ?")
       .get(Number(res.lastInsertRowid));
 
-    logActivity(
+    await logActivity(
       user.id,
       10,
       "Sample Invoice Generated",

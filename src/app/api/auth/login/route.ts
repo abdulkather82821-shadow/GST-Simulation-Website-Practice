@@ -15,25 +15,23 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const db = getDb();
-    const user = db
+    const db = await getDb();
+    const user = await db
       .prepare(
         `SELECT id, username, password_hash, role, full_name, register_number, college_name, course, semester
-         FROM users WHERE username = ?`
+         FROM users WHERE LOWER(username) = LOWER(?)`
       )
-      .get(username) as
-      | {
-          id: number;
-          username: string;
-          password_hash: string;
-          role: "student" | "teacher" | "admin";
-          full_name: string;
-          register_number: string;
-          college_name: string;
-          course: string;
-          semester: string;
-        }
-      | undefined;
+      .get<{
+        id: number;
+        username: string;
+        password_hash: string;
+        role: "student" | "teacher" | "admin";
+        full_name: string;
+        register_number: string;
+        college_name: string;
+        course: string;
+        semester: string;
+      }>(username);
 
     if (!user || user.password_hash !== hashPassword(password)) {
       return NextResponse.json(
@@ -42,11 +40,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const token = createSession(user.id);
-    logActivity(user.id, null, "Portal Login", `${user.role} signed in as ${user.username}`);
+    const userId = Number(user.id);
+    const token = await createSession(userId);
+    await logActivity(
+      userId,
+      null,
+      "Portal Login",
+      `${user.role} signed in as ${user.username}`
+    );
 
     const safeUser = {
-      id: user.id,
+      id: userId,
       username: user.username,
       role: user.role,
       full_name: user.full_name,

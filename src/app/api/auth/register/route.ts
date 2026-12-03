@@ -28,9 +28,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const db = getDb();
-    const existing = db
-      .prepare("SELECT id FROM users WHERE username = ?")
+    const db = await getDb();
+    const existing = await db
+      .prepare("SELECT id FROM users WHERE LOWER(username) = LOWER(?)")
       .get(username);
 
     if (existing) {
@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const result = db
+    const result = await db
       .prepare(
         `INSERT INTO users (username, password_hash, role, full_name, register_number, college_name, course, semester)
          VALUES (?, ?, 'student', ?, ?, ?, ?, ?)`
@@ -56,8 +56,8 @@ export async function POST(req: NextRequest) {
       );
 
     const userId = Number(result.lastInsertRowid);
-    const token = createSession(userId);
-    logActivity(userId, null, "Student Registered", `New student account created (${course})`);
+    const token = await createSession(userId);
+    await logActivity(userId, null, "Student Registered", `New student account created (${course})`);
 
     const safeUser = {
       id: userId,

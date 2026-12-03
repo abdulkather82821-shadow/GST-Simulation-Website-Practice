@@ -4,18 +4,18 @@ import { getDb } from "@/lib/db";
 import { estimateEwayBillValidityDays } from "@/lib/gst-engine";
 
 export async function GET(req: NextRequest) {
-  const user = getRequestUser(req);
+  const user = await getRequestUser(req);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const db = getDb();
-  const rows = db
+  const db = await getDb();
+  const rows = await db
     .prepare("SELECT * FROM gst_ewaybills WHERE user_id = ? ORDER BY id DESC")
     .all(user.id);
   return NextResponse.json({ ewaybills: rows });
 }
 
 export async function POST(req: NextRequest) {
-  const user = getRequestUser(req);
+  const user = await getRequestUser(req);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   try {
@@ -33,8 +33,8 @@ export async function POST(req: NextRequest) {
     const ewbNo = `SAMPLE-EWB-${Math.floor(100000000000 + Math.random() * 899999999999)}`;
     const validityDays = estimateEwayBillValidityDays(distanceKm, false);
 
-    const db = getDb();
-    const res = db
+    const db = await getDb();
+    const res = await db
       .prepare(
         `INSERT INTO gst_ewaybills (
           user_id, ewb_no, supplier_name, supplier_gstin, recipient_name, recipient_gstin,
@@ -60,11 +60,11 @@ export async function POST(req: NextRequest) {
         validityDays
       );
 
-    const created = db
+    const created = await db
       .prepare("SELECT * FROM gst_ewaybills WHERE id = ?")
       .get(Number(res.lastInsertRowid));
 
-    logActivity(user.id, 13, "Sample E-Way Bill Generated", `${ewbNo} (${distanceKm} km, ${validityDays}d validity)`);
+    await logActivity(user.id, 13, "Sample E-Way Bill Generated", `${ewbNo} (${distanceKm} km, ${validityDays}d validity)`);
     return NextResponse.json({ ewaybill: created }, { status: 201 });
   } catch (err) {
     console.error("EWB error:", err);
@@ -73,17 +73,17 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const user = getRequestUser(req);
+  const user = await getRequestUser(req);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const b = await req.json();
   const id = Number(b.id);
   const action = String(b.action || "");
 
-  const db = getDb();
-  const row = db
+  const db = await getDb();
+  const row = await db
     .prepare("SELECT * FROM gst_ewaybills WHERE id = ? AND user_id = ?")
-    .get(id, user.id) as { id: number; ewb_no: string; amend_history_json: string; status: string } | undefined;
+    .get<{ id: number; ewb_no: string; amend_history_json: string; status: string }>(id, user.id);
 
   if (!row) {
     return NextResponse.json({ error: "Sample E-Way Bill not found." }, { status: 404 });
@@ -101,11 +101,10 @@ export async function PATCH(req: NextRequest) {
       action: "Cancelled",
       note: String(b.reason || "Order cancelled / mistake in entry"),
     });
-    db.prepare("UPDATE gst_ewaybills SET status = 'Cancelled (Sample)', amend_history_json = ? WHERE id = ?").run(
-      JSON.stringify(history),
-      id
-    );
-    logActivity(user.id, 13, "Sample E-Way Bill Cancelled", `${row.ewb_no}`);
+    await db
+      .prepare("UPDATE gst_ewaybills SET status = 'Cancelled (Sample)', amend_history_json = ? WHERE id = ?")
+      .run(JSON.stringify(history), id);
+    await logActivity(user.id, 13, "Sample E-Way Bill Cancelled", `${row.ewb_no}`);
   } else if (action === "AMEND_VEHICLE") {
     const newVehicle = String(b.vehicle_no || "").trim().toUpperCase();
     const newTransporter = String(b.transporter_name || "").trim();
@@ -117,12 +116,14 @@ export async function PATCH(req: NextRequest) {
       action: "Part-B Amended",
       note: `Vehicle updated to ${newVehicle}${newTransporter ? ` (${newTransporter})` : ""}`,
     });
-    db.prepare(
-      "UPDATE gst_ewaybills SET vehicle_no = ?, transporter_name = COALESCE(NULLIF(?, ''), transporter_name), amend_history_json = ? WHERE id = ?"
-    ).run(newVehicle, newTransporter, JSON.stringify(history), id);
-    logActivity(user.id, 13, "Sample E-Way Bill Amended", `${row.ewb_no} → ${newVehicle}`);
+    await db
+      .prepare(
+        "UPDATE gst_ewaybills SET vehicle_no = ?, transporter_name = COALESCE(NULLIF(?, ''), transporter_name), amend_history_json = ? WHERE id = ?"
+      )
+      .run(newVehicle, newTransporter, JSON.stringify(history), id);
+    await logActivity(user.id, 13, "Sample E-Way Bill Amended", `${row.ewb_no} → ${newVehicle}`);
   }
 
-  const updated = db.prepare("SELECT * FROM gst_ewaybills WHERE id = ?").get(id);
+  const updated = await db.prepare("SELECT * FROM gst_ewaybills WHERE id = ?").get(id);
   return NextResponse.json({ ewaybill: updated });
 }

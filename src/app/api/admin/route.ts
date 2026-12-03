@@ -3,13 +3,13 @@ import { getRequestUser, logActivity } from "@/lib/auth";
 import { getDb, hashPassword } from "@/lib/db";
 
 export async function GET(req: NextRequest) {
-  const user = getRequestUser(req);
+  const user = await getRequestUser(req);
   if (!user || user.role !== "admin") {
     return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
   }
 
-  const db = getDb();
-  const teachers = db
+  const db = await getDb();
+  const teachers = await db
     .prepare(
       `SELECT id, username, full_name, register_number, college_name, course, semester, created_at
        FROM users
@@ -18,14 +18,14 @@ export async function GET(req: NextRequest) {
     )
     .all();
 
-  const stats = db
+  const stats = await db
     .prepare(
       `SELECT
          SUM(CASE WHEN role = 'teacher' THEN 1 ELSE 0 END) as teacher_count,
          SUM(CASE WHEN role = 'student' THEN 1 ELSE 0 END) as student_count
        FROM users`
     )
-    .get() as { teacher_count: number; student_count: number };
+    .get<{ teacher_count: number | string; student_count: number | string }>();
 
   return NextResponse.json({
     teachers,
@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const user = getRequestUser(req);
+  const user = await getRequestUser(req);
   if (!user || user.role !== "admin") {
     return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
   }
@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const action = String(body.action || "");
-    const db = getDb();
+    const db = await getDb();
 
     if (action === "ADD_TEACHER") {
       const fullName = String(body.full_name || "").trim();
@@ -63,14 +63,14 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const existing = db
+      const existing = await db
         .prepare("SELECT id FROM users WHERE LOWER(username) = LOWER(?)")
         .get(username);
       if (existing) {
         return NextResponse.json({ error: "Username already exists." }, { status: 409 });
       }
 
-      const result = db
+      const result = await db
         .prepare(
           `INSERT INTO users (username, password_hash, role, full_name, register_number, college_name, course, semester)
            VALUES (?, ?, 'teacher', ?, ?, ?, ?, ?)`
@@ -85,7 +85,7 @@ export async function POST(req: NextRequest) {
           designation
         );
 
-      logActivity(
+      await logActivity(
         user.id,
         null,
         "Admin Added Teacher",
@@ -112,20 +112,19 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const target = db
+      const target = await db
         .prepare("SELECT id, full_name, username FROM users WHERE id = ? AND role = 'teacher'")
-        .get(teacherId) as { id: number; full_name: string; username: string } | undefined;
+        .get<{ id: number; full_name: string; username: string }>(teacherId);
 
       if (!target) {
         return NextResponse.json({ error: "Teacher account not found." }, { status: 404 });
       }
 
-      db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(
-        hashPassword(newPassword),
-        teacherId
-      );
+      await db
+        .prepare("UPDATE users SET password_hash = ? WHERE id = ?")
+        .run(hashPassword(newPassword), teacherId);
 
-      logActivity(user.id, null, "Admin Reset Teacher Password", `${target.full_name} (@${target.username})`);
+      await logActivity(user.id, null, "Admin Reset Teacher Password", `${target.full_name} (@${target.username})`);
       return NextResponse.json({
         ok: true,
         message: `Password updated for ${target.full_name} (@${target.username}).`,
@@ -138,16 +137,16 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Teacher ID is required." }, { status: 400 });
       }
 
-      const target = db
+      const target = await db
         .prepare("SELECT id, full_name, username FROM users WHERE id = ? AND role = 'teacher'")
-        .get(teacherId) as { id: number; full_name: string; username: string } | undefined;
+        .get<{ id: number; full_name: string; username: string }>(teacherId);
 
       if (!target) {
         return NextResponse.json({ error: "Teacher account not found." }, { status: 404 });
       }
 
-      db.prepare("DELETE FROM users WHERE id = ? AND role = 'teacher'").run(teacherId);
-      logActivity(user.id, null, "Admin Removed Teacher", `${target.full_name} (@${target.username})`);
+      await db.prepare("DELETE FROM users WHERE id = ? AND role = 'teacher'").run(teacherId);
+      await logActivity(user.id, null, "Admin Removed Teacher", `${target.full_name} (@${target.username})`);
       return NextResponse.json({
         ok: true,
         message: `Teacher ${target.full_name} (@${target.username}) removed.`,

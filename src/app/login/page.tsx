@@ -231,6 +231,9 @@ function LoginFormInner() {
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     required
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                     placeholder="Enter Username (e.g. student1)"
                     className="w-full px-3 py-2 text-sm border border-slate-300 rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-[#1A4E8A]"
                   />
@@ -312,7 +315,7 @@ function LoginFormInner() {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Username *</label>
-                  <input value={regUsername} onChange={(e) => setRegUsername(e.target.value)} required className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-700" />
+                  <input value={regUsername} onChange={(e) => setRegUsername(e.target.value)} required autoCapitalize="none" autoCorrect="off" spellCheck={false} className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-700" />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Password *</label>
